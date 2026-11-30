@@ -1,0 +1,6 @@
+=== boot pid=49284 ts=2026-11-23 01:04:47.411 cwd=/Users/minkexiu/Documents/GitHub/Tech_Text argv=/Users/minkexiu/.workbuddy/binaries/node/versions/22.22.2-6/lib/node_modules/@tencent/slidep/dist/index.js inspect /Users/minkexiu/Documents/GitHub/Tech_Text/20260921__优化简历/项目故事ppt/xmk简历-202610.pptx --out /tmp/slidep-inspect.ysLfrn ===
+[2026-11-23 01:04:47.406] [INFO ] [pid=49284] [server-url] baseUrl=http://127.0.0.1:39099 source=env
+=== boot pid=11717 ts=2026-11-26 16:54:13.417 cwd=/Users/minkexiu/Documents/GitHub/Tech_Text argv=/Users/minkexiu/.workbuddy/binaries/node/versions/22.22.2-6/lib/node_modules/@tencent/slidep/dist/index.js inspect /Users/minkexiu/Documents/GitHub/Tech_Text/20260921__优化简历/项目故事ppt/xmk简历-202610.pptx --out /tmp/slidep-inspect.LGrEU7 ===
+[2026-11-26 16:54:13.416] [INFO ] [pid=11717] [server-url] baseUrl=http://127.0.0.1:39099 source=env
+=== boot pid=13058 ts=2026-11-26 17:02:31.425 cwd=/Users/minkexiu/Documents/GitHub/Tech_Text argv=/Users/minkexiu/.workbuddy/binaries/node/versions/22.22.2-6/lib/node_modules/@tencent/slidep/dist/index.js inspect /Users/minkexiu/Documents/GitHub/Tech_Text/20260921__优化简历/项目故事ppt/xmk简历-202610.pptx --out /tmp/slidep-inspect.ZgAmUF ===
+[2026-11-26 17:02:31.424] [INFO ] [pid=13058] [server-url] baseUrl=http://127.0.0.1:39099 source=env
