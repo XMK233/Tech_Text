@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>风险模型迭代 · 口述归纳（01）</title>
+<style>
+  :root {
+    --fg: #24292f; --muted: #57606a; --border: #d0d7de;
+    --bg: #ffffff; --code-bg: #f6f8fa; --link: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: #f6f8fa; color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+      Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  article {
+    max-width: 880px; margin: 0 auto; background: var(--bg);
+    padding: 40px 48px; border: 1px solid var(--border); border-radius: 8px;
+  }
+  h1, h2, h3, h4, h5, h6 { line-height: 1.3; margin: 1.4em 0 .6em; font-weight: 600; }
+  h1 { font-size: 1.9em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.25em; }
+  h4 { font-size: 1.05em; }
+  h1:first-child { margin-top: 0; }
+  p { margin: .6em 0; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { padding-left: 1.8em; margin: .6em 0; }
+  li { margin: .25em 0; }
+  li > ul, li > ol { margin: .25em 0; }
+  blockquote {
+    margin: .8em 0; padding: .2em 1em; color: var(--muted);
+    border-left: 4px solid var(--border); background: #fbfcfd;
+  }
+  code {
+    background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: .9em;
+  }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 6px;
+    overflow: auto; border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; font-size: .88em; }
+  table { border-collapse: collapse; margin: .9em 0; width: 100%; display: block; overflow: auto; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--code-bg); font-weight: 600; }
+  tr:nth-child(2n) td { background: #fafbfc; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
+  img { max-width: 100%; }
+  del, s { color: #8c959f; }
+</style>
+</head>
+<body>
+<article>
+<h1>风险模型迭代 · 口述归纳（01）</h1>
+<blockquote>
+<p>来源：<code>主要的风险模型迭代.txt</code>（口述转写稿，已做去重、纠错、归类）
+结构：一、新老客的区分　二、新客模型　三、老客模型　四、样本/标签/需求来源　五、算法　六、表现评估与模型替换　七、项目经历摘录</p>
+</blockquote>
+<hr>
+<h2>一、为什么要分新客 / 老客</h2>
+<p>风控建模的核心就是预测&quot;这个人会不会逾期&quot;。实务上按客群拆成新客、老客两套模型，因为两类人的行为模式不同：</p>
+<ul>
+<li><strong>新客</strong>：在我们 App 里没有任何借贷、还款记录，只能依赖外部数据（人行、三方）；来源多渠道，分布复杂，不同渠道质量参差；策略上偏反欺诈，用短标签。</li>
+<li><strong>老客</strong>：是被首贷模型判为好人、且已有还款记录的人，是各家平台的利润主力；除新客可用特征外还有贷中行为特征；策略上判断用信申请是否通过，多用长期标签。</li>
+</ul>
+<p>组织方式各公司不同：洋钱罐、苏商银行把模型同学分新客组 / 老客组；信飞印尼不分组，个人新客、老客都做。除样本、特征、标签侧重不同外，新老客的建模方法论大体一致。</p>
+<hr>
+<h2>二、新客模型</h2>
+<p><strong>用途</strong>：决定首次授信额度 + 首借申请是否通过。核心是判断新客信用、防欺诈型用户（到处上新 App 就申请、拿一笔本金就走、从不还款）。</p>
+<p><strong>难点</strong>：</p>
+<ul>
+<li>自有信息少，高度依赖外部数据。</li>
+<li>渠道来源多样（微信、抖音、京东、借贷类 App 等），不同渠道用户画像和风险差别大，且多是别家不愿做的用户。印象是京东用户相对好些，滴滴用户优于哈啰。</li>
+<li>单个渠道样本量小、分布不均、风险参差，很难做&quot;通用渠道模型&quot;来兼顾所有渠道。</li>
+</ul>
+<p><strong>苏商银行新客的额外困难</strong>：体量小、客群偏下沉；受银行业务合规约束，获客手段和投入都受限，导致客群质量整体偏弱、各渠道样本量也不足。</p>
+<p><strong>特征</strong>：手机信息（app 列表、短信、硬件型号 / 价格）、位置信息等反欺诈相关数据；外部信贷数据，尤其是人行报告衍生的时序切片统计（一段时间内的申请 / 借款 / 还款金额、还款压力、信贷需求强度、逾期严重程度）；以及从三方购买的特征（ID 加密后获取其在别家是老客的相关信息）。</p>
+<p><strong>标签</strong>：短期标签，多为 1 期逾期 15 天（用于判断是否为欺诈 / 专业撸口子的人）。</p>
+<hr>
+<h2>三、老客模型</h2>
+<p><strong>业务地位</strong>：老客反复借贷、持续产生收益，运营成本低于新客，是各家平台的利润蛋糕，通常比新客业务更赚钱。</p>
+<p><strong>用途</strong>：判断老客的用信申请是否值得通过。</p>
+<p><strong>特征</strong>：在新客外部特征基础上，增加贷中行为特征——历史借款笔数、还款是否规律、最长连续正常还款期数、上次逾期距今时长与严重程度等。</p>
+<p><strong>标签</strong>：偏长期。银行常看 6 期窗口内的表现（期间是否变坏 / 逾期到一定程度）；洋钱罐则看从借款到当前整个周期内是否出现超过一定天数的逾期。取长期标签，是因为老客模型重点是判断&quot;还款能力是否出问题&quot;（例如多头负债集中爆发导致还不上）。</p>
+<hr>
+<h2>四、样本、标签与需求来源</h2>
+<ul>
+<li><strong>样本划分</strong>：新客用&quot;在本平台无任何借款&quot;的人；老客用&quot;至少借过一笔且有还款记录&quot;的人。</li>
+<li><strong>标签偏好（信飞）</strong>：无论新客老客，都同时用短期、长期标签训练；一个模型要在短、长标签上都表现不错且优于上一版，才允许上线。</li>
+<li><strong>需求来源</strong>：策略复盘上一版策略时，若发现整体或某客群风险回升，会拆客群、定位涨速最快的群体，交由建模同学针对该客群做模型。</li>
+<li><strong>客群划分的常见维度</strong>：授信额度分档、是否结清、产品等级、年龄 / 收入 / 多头负债等画像信息。</li>
+<li><strong>案例（高额客群）</strong>：策略曾把授信额度分 3 档（&gt;5,000,000 / 2,500,000–5,000,000 / &lt;2,500,000 印尼盾），发现高额客群风险涨得最快，约从 15% 涨到 30% 多，快于其他客群。原因可能是初始被视为优质、给了更宽松的策略，无形中&quot;纵容&quot;了逾期；但业务上不会给整个群体降额 / 减权益（等于自断生路），而是要求建模在群体内做更精细的区分，只对少数坏人拒贷。</li>
+<li><strong>建模目的</strong>：不是对整个人群降权，而是更精准地把&quot;坏人&quot;挑出来拒绝申请，把有限额度让给更好的人。做法上通常只拒绝申请、不主动降额，优惠券也更倾向于多给而非回收。</li>
+</ul>
+<hr>
+<h2>五、算法</h2>
+<ul>
+<li><strong>主力是 LGBM</strong>；XGB 用得更少。XGB 不开 GPU 训练慢，基本不用。</li>
+<li><strong>评分卡（A 卡）</strong>：样本量极小时使用（如只有几千条）。逐步加特征，误差不再下降就停；同时剔除不可解释的特征，并控制特征数量（太少没必要建模，太多易过拟合）。打分体系可由 LR 模型加公式直接转换得到。</li>
+<li><strong>深度学习子分</strong>：少数情况使用。例如把人行报告历史数据按时间切片、整理成序列 / embedding 形状，用序列模型（深度学习）训练风险子分，再作为子分并入 LGBM 主模型，或直接用于策略交叉。只在常规特征增益受限时才考虑。</li>
+<li><strong>LGBM 单特征高依赖问题</strong>：LGBM 可能高度依赖某一个特征，需求方担心该特征一变动模型就失效。改用 XGB 训练后模型效果相当（说明特征/样本/标签已达上限），但 XGB 对特征依赖更均衡——最高重要性占比约 5%，而 LGBM 单特征重要性可高达几十个百分点。</li>
+</ul>
+<hr>
+<h2>六、表现评估与模型替换</h2>
+<ul>
+<li><strong>主看 AUC / KS</strong>（信飞更以 KS 为主）。</li>
+<li><strong>OOT 表现</strong>：结合训练标签看是否掉得快、是否比上一版有明显提升。</li>
+<li><strong>与上一版模型的相关性</strong>：太高则无上线必要，要保证差异性。</li>
+<li><strong>人群表现</strong>：关注特定人群内、外的表现是否都 OK。</li>
+<li><strong>交叉增益</strong>：模型分与主模型交叉，看能否在已排序基础上再拉出梯度；与&quot;老模型自交&quot;对比，看新模型能否拉出更多梯度。</li>
+<li><strong>上线评估</strong>：抽人做 AB，比较新 / 旧模型策略（简单策略即&quot;达到阈值通过、否则拒绝&quot;）。看 <strong>swap in / out</strong>——新模型拒绝而旧模型通过的人（swap out）风险，应高于旧模型拒绝而新模型通过的人（swap in）；swap out 风险更高说明新模型更好。更复杂的做法是只替换策略中待替换的模型、其余保持不变再对比。</li>
+<li><strong>提升目标</strong>：组内多数人约提升 3pp，个人目标约 3.5pp（KS），并连带带来金额逾期率下降等收益。</li>
+</ul>
+<hr>
+<h2>七、项目经历摘录</h2>
+<h3>1. 高额老客模型</h3>
+<p>老客场景需重点看长期表现，但策略可能把它用在短期场景。为保证交付质量，交付时同时看长、短期表现。遇到&quot;长标签尚可、短标签很差&quot;时：给短期也坏的样本加权，或改用短期标签训练，再兼顾长 / 短窗口表现。
+印象最深的问题是<strong>模型衰减快</strong>——临近训练样本的 OOT 表现很好，但随时间推移掉得快，很快退回上一版基准水平。原因多样，采取的手段包括：用不同标签训练（给短标签样本加权）、扩张训练样本范围、拒绝推断（对未被放款的样本先用模型打分，再酌情选入并赋标签）、换用更稳定的特征 / 子分 / 三方分。最终接受&quot;增益略降但更稳定&quot;的取舍。</p>
+<h3>2. 高额模型 + 下沉低额模型</h3>
+<p>同期还做了下沉人群（额度 500,000 印尼盾以下）的模型。策略做调额实验（同质用户均分两组、对其中一组提额）后发现：用旧模型打分，各分箱中高额人群占比基本均匀；用新模型打分，分数越高、高额人群占比越大——说明模型会因额度高低而误判风险，下沉客群尤其明显。</p>
+<h3>3. 额度使用率特征导致的调额偏移（重点）</h3>
+<p>排查发现模型用到&quot;额度使用率&quot;特征，它与额度存在弱线性相关。根源在该特征的计算：用户实际到手金额经手续费扣除、并&quot;向下取整到 10 万&quot;后，再除以授信额度；导致明明用满额度的下沉用户，使用率却只有 50%~60% 且随额度波动，等于把额度信息夹带进了特征。</p>
+<ul>
+<li>该问题在下沉人群明显，在高额人群几乎无影响（高额人群本就不一定用满、使用率分布多样，且取整误差占比小）。</li>
+<li>修正为&quot;实际到手金额 ÷ 实际可借金额&quot;后，高额人群分布基本不变，下沉人群 90%+ 的样本变为 100%，符合业务认知（低额用户会用满）。</li>
+<li>但修正后原下沉模型表现大幅下降——原特征失去区分度（方差变低）。尝试补特征、增量训练、调样本 / 标签都无法恢复到原来水平，说明这个模型的高表现本就&quot;依赖额度信息&quot;，而额度会被策略手动调整，不适合入模。</li>
+<li>后续把&quot;额度&quot;与&quot;额度使用率&quot;交叉造新特征（高额 + 低使用率最好、低额 + 高使用率最差）入模，表现可维持在可接受范围且不受调额影响。</li>
+<li>进一步发现：把额度和额度使用率干脆分开、原原本本入模，也同样没问题。</li>
+<li>小结：问题定位到规则计算细节（经策略、开发多个环节确认），并验证了在高额模型上不受影响，最终与需求方、领导达成一致。</li>
+</ul>
+<h3><s>4. 多模型 LR 融合（主模型）</s></h3>
+<p><s>做通用主模型时，若 A 模型在某渠道 / 人群最好、B 模型在另一渠道 / 人群最好，会用类似 LR 的方式把多个模型分融合，并手动设置权重（如 0.3 / 0.4 / 0.3 等比例）来兼顾不同人群。此类做法多用于最核心的主模型。</s></p>
+<h3><s>5. 头部 / 尾部人群模型</s></h3>
+<p><s>信飞印尼做过新客尾部模型、头部老客模型（额度最高那波人），以及&quot;评分最差人群&quot;模型——把这些人的样本捞出来单独建模。</s></p>
+
+</article>
+</body>
+</html>

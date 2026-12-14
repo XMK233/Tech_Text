@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v1</title>
+<style>
+  :root {
+    --fg: #24292f; --muted: #57606a; --border: #d0d7de;
+    --bg: #ffffff; --code-bg: #f6f8fa; --link: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: #f6f8fa; color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+      Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  article {
+    max-width: 880px; margin: 0 auto; background: var(--bg);
+    padding: 40px 48px; border: 1px solid var(--border); border-radius: 8px;
+  }
+  h1, h2, h3, h4, h5, h6 { line-height: 1.3; margin: 1.4em 0 .6em; font-weight: 600; }
+  h1 { font-size: 1.9em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.25em; }
+  h4 { font-size: 1.05em; }
+  h1:first-child { margin-top: 0; }
+  p { margin: .6em 0; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { padding-left: 1.8em; margin: .6em 0; }
+  li { margin: .25em 0; }
+  li > ul, li > ol { margin: .25em 0; }
+  blockquote {
+    margin: .8em 0; padding: .2em 1em; color: var(--muted);
+    border-left: 4px solid var(--border); background: #fbfcfd;
+  }
+  code {
+    background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: .9em;
+  }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 6px;
+    overflow: auto; border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; font-size: .88em; }
+  table { border-collapse: collapse; margin: .9em 0; width: 100%; display: block; overflow: auto; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--code-bg); font-weight: 600; }
+  tr:nth-child(2n) td { background: #fafbfc; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
+  img { max-width: 100%; }
+  del, s { color: #8c959f; }
+</style>
+</head>
+<body>
+<article>
+<p>样本为7天内未动支的常规新客。响应的定义为营销后1d内动支。</p>
+<p>50%分流测试，累计一个半月，不到15W样本。如果做普通营销，响应率大概是16%；如果再加上电销的话，响应率大概是18.X%，大概提升了2.5个点。</p>
+<p>（如果有人问要怎么分流，就说我们用user_id加上一些盐、实验代号之后，md5加密，然后取尾数转数字再跟10000之类的值取余数，小于某一阈值就是实验组）</p>
+<p>先尝试做Slearner，样本量小，用的模型也简单，特征量少，效果不稳，“营销与否”这个标签没有入模。改为Tlearner。</p>
+<p>最后半月作oot。在oot上两个模型的AUC约为0.8，KS约为0.45。uplift值高于2.5%的部分（也就是增益明显的部分）出现在头部。</p>
+<p>ABTest持续一周，获取约3W样本，对其中uplift分在top30%的人进行分流，观察电销效果。为了节约成本，且本身动支率就更高，还能重点观察高分阶段，从而更有利于充分利用放款。</p>
+<p>发现top10%里面，uplift为6%；top20%以及top30%，大约为4.5%。</p>
+
+</article>
+</body>
+</html>

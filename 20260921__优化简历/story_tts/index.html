@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPT 正文/备注 · 按需语音</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+          --fg:#e8eaed; --dim:#9aa3b2; --acc:#4f8cff; --acc2:#2fbf71; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 18px;
+           background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header .title { font-size:16px; font-weight:600; }
+  header .sub { color:var(--dim); font-size:12px; max-width:40vw; overflow:hidden;
+                text-overflow:ellipsis; white-space:nowrap; }
+  header .spacer { flex:1; }
+  button { background:var(--panel2); color:var(--fg); border:1px solid var(--line);
+           border-radius:8px; padding:7px 14px; font-size:13px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  #status { color:var(--dim); font-size:12px; min-width:64px; }
+  main { display:flex; height:calc(100vh - 122px); }
+  aside { width:132px; flex:0 0 132px; overflow:auto; border-right:1px solid var(--line);
+          background:var(--panel); padding:8px; }
+  aside .navItem { display:block; width:100%; text-align:left; margin-bottom:6px;
+                   padding:8px 10px; font-size:13px; }
+  aside .navItem.active { background:var(--acc); border-color:var(--acc); color:#fff; }
+  section { flex:1; overflow:auto; padding:18px 24px 40px; }
+  .groupTitle { font-size:13px; color:var(--dim); margin:18px 0 8px; letter-spacing:1px; }
+  .groupTitle:first-child { margin-top:0; }
+  .row { display:flex; align-items:flex-start; gap:10px; padding:7px 10px; border-radius:8px;
+         line-height:1.7; font-size:15px; }
+  .row:hover { background:var(--panel); }
+  .row.current { background:#223049; box-shadow:inset 0 0 0 1px var(--acc); }
+  .row .txt { flex:1; white-space:pre-wrap; word-break:break-word; }
+  .row.notes .txt { color:#cfd6e4; }
+  .play { flex:0 0 auto; width:30px; height:30px; border-radius:50%; padding:0;
+          font-size:12px; line-height:1; display:flex; align-items:center; justify-content:center; }
+  .play.loading { color:var(--acc2); border-color:var(--acc2); }
+  .play.playing { background:var(--acc2); border-color:var(--acc2); color:#fff; }
+  .empty { color:var(--dim); font-size:13px; padding:6px 10px; }
+  footer { position:fixed; left:0; right:0; bottom:0; height:52px; display:flex;
+           align-items:center; gap:14px; padding:0 18px; background:var(--panel);
+           border-top:1px solid var(--line); }
+  footer audio { flex:1; height:34px; }
+  footer .now { color:var(--dim); font-size:12px; max-width:40vw; overflow:hidden;
+                text-overflow:ellipsis; white-space:nowrap; }
+  /* 音色调节器面板 */
+  .voicePanel { position:fixed; top:58px; right:16px; width:340px; z-index:20;
+                background:var(--panel); border:1px solid var(--line); border-radius:12px;
+                box-shadow:0 12px 40px rgba(0,0,0,.5); padding:14px 16px; }
+  .voicePanel.hidden { display:none; }
+  .vpHead { font-size:14px; font-weight:600; margin-bottom:10px; display:flex; justify-content:space-between; }
+  .vpHead span { cursor:pointer; color:var(--dim); }
+  .vpRow { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; }
+  .vpRow > label { color:var(--dim); width:78px; flex:0 0 78px; }
+  .vpRow input[type=number] { width:74px; background:var(--panel2); color:var(--fg);
+                              border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+  .vpRow input[type=range] { flex:1; accent-color:var(--acc); }
+  .vpRow > span { width:42px; text-align:right; color:var(--dim); }
+  .vpRow button { padding:5px 10px; font-size:12px; }
+  .vpTip { color:var(--dim); font-size:11px; margin-top:10px; line-height:1.6; }
+  /* 文本编辑模式 */
+  .editRow { margin:8px 0; }
+  .editRow textarea { width:100%; background:var(--panel2); color:var(--fg);
+      border:1px solid var(--line); border-radius:8px; padding:8px 10px;
+      font-size:14px; font-family:inherit; line-height:1.6; resize:vertical; }
+  .editRow textarea:focus { outline:none; border-color:var(--acc); }
+  .editBar { display:flex; align-items:center; gap:10px; margin:18px 0 8px; }
+  .editHint { color:var(--dim); font-size:12px; }
+  hr { border:0; border-top:1px solid var(--line); margin:12px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">PPT · 按需语音</div>
+  <div class="sub" id="pptxPath"></div>
+  <div class="spacer"></div>
+  <span id="cacheInfo" class="sub" style="max-width:none"></span>
+  <span id="status"></span>
+  <button id="autoPlay">▶ 自动连播</button>
+  <button id="voiceToggle">音色设置</button>
+  <button id="editToggle">编辑文本</button>
+  <button id="reloadBtn">重新提取文本</button>
+</header>
+
+<div id="voicePanel" class="voicePanel hidden">
+  <div class="vpHead">音色调节器 <span id="vpClose">✕</span></div>
+  <div class="vpRow"><label>音色A 种子</label><input id="seedA" type="number" min="0" step="1">
+      <button data-preview="A">试听A</button></div>
+  <div class="vpRow"><label>音色B 种子</label><input id="seedB" type="number" min="0" step="1">
+      <button data-preview="B">试听B</button></div>
+  <div class="vpRow"><label>混合 B</label><input id="mix" type="range" min="0" max="1" step="0.05">
+      <span id="mixVal">0%</span><button data-preview="mix">试听</button></div>
+  <hr>
+  <div class="vpRow"><label>温度</label><input id="temperature" type="range" min="0.1" max="1" step="0.05">
+      <span id="temperatureVal"></span></div>
+  <div class="vpRow"><label>top_P</label><input id="top_P" type="range" min="0.1" max="1" step="0.05">
+      <span id="top_PVal"></span></div>
+  <div class="vpRow"><label>top_K</label><input id="top_K" type="range" min="1" max="50" step="1">
+      <span id="top_KVal"></span></div>
+  <div class="vpRow" style="justify-content:flex-end">
+      <button id="resetVoice">恢复默认</button>
+      <button id="saveVoice" class="primary">保存音色</button>
+  </div>
+  <div class="vpTip">音色由种子决定，同一 seed 音色恒定；混合=B 的占比。试听用固定例句（含数字/百分号）。
+    保存后，下方列表的 ▶ 播放即使用新音色。</div>
+</div>
+
+<main>
+  <aside id="slideNav"></aside>
+  <section id="content"><div class="empty">加载中…</div></section>
+</main>
+<footer>
+  <div class="now" id="now"></div>
+  <audio id="player" controls></audio>
+</footer>
+
+<script>
+const audio = document.getElementById('player');
+const $status = document.getElementById('status');
+const $now = document.getElementById('now');
+const $vc = id => document.getElementById(id);
+let slides = [];
+let flat = [];          // 扁平句子列表：{text, slide, group}
+let current = -1;
+let curIdx = -1;        // 最近播放的句子在 flat 中的下标（-1 表示还没播过）
+let voiceToken = 'default';   // 音色签名，用于破除浏览器对 /api/tts 的音频缓存
+let autoplay = false;         // 是否正在自动连播
+let editMode = false;         // 是否处于文本编辑模式
+let pendingEdits = {};        // nodeId -> 编辑后的文本（未保存）
+
+const VOICE_DEFAULT = { seedA:47, seedB:47, mix:0.0, temperature:0.3, top_P:0.7, top_K:20 };
+
+function setStatus(t){ $status.textContent = t || ''; }
+
+// 按中文标点切句，保留标点
+function splitSentences(t){
+  return t.split(/(?<=[。！？!?；;])/).map(s=>s.trim()).filter(Boolean);
+}
+
+/* ---------------- 音色调节器 ---------------- */
+function readVoice(){
+  return {
+    seedA: parseInt($vc('seedA').value || 0),
+    seedB: parseInt($vc('seedB').value || 0),
+    mix: parseFloat($vc('mix').value),
+    temperature: parseFloat($vc('temperature').value),
+    top_P: parseFloat($vc('top_P').value),
+    top_K: parseInt($vc('top_K').value),
+  };
+}
+function applyVoice(v){
+  $vc('seedA').value = v.seedA; $vc('seedB').value = v.seedB;
+  $vc('mix').value = v.mix; $vc('temperature').value = v.temperature;
+  $vc('top_P').value = v.top_P; $vc('top_K').value = v.top_K;
+  updateVoiceLabels();
+}
+function updateVoiceLabels(){
+  $vc('mixVal').textContent = Math.round(parseFloat($vc('mix').value)*100) + '%';
+  $vc('temperatureVal').textContent = $vc('temperature').value;
+  $vc('top_PVal').textContent = $vc('top_P').value;
+  $vc('top_KVal').textContent = $vc('top_K').value;
+}
+async function loadVoice(){
+  try {
+    const d = await (await fetch('/api/voice', {cache:'no-store'})).json();
+    applyVoice(d);
+    voiceToken = JSON.stringify(d);
+  } catch(e) { applyVoice(VOICE_DEFAULT); }
+}
+async function saveVoice(){
+  const v = readVoice();
+  const d = await (await fetch('/api/voice', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify(v)})).json();
+  applyVoice(d);
+  voiceToken = JSON.stringify(d);       // 音色变了 → 换 token，避免旧音频被浏览器缓存复用
+  setStatus('音色已保存');
+}
+async function previewVoice(kind){
+  const v = readVoice();
+  let q = v;
+  if (kind === 'A') q = { ...v, mix: 0 };
+  else if (kind === 'B') q = { ...v, seedA: v.seedB, mix: 0 };
+  $now.textContent = '试听音色';
+  setStatus('试听合成中…');
+  audio.src = '/api/voice/preview?' + new URLSearchParams(q).toString();
+  try { await audio.play(); setStatus('试听中'); }
+  catch(e) { setStatus('失败'); }
+}
+
+/* ---------------- 缓存用量显示 ---------------- */
+let cacheTimer = null;
+function refreshCacheSoon(){
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(async () => {
+    try {
+      const d = await (await fetch('/api/cache', {cache:'no-store'})).json();
+      if (!d) return;
+      const mb = b => (b/1048576).toFixed(1);
+      $vc('cacheInfo').textContent = '缓存 ' + mb(d.bytes) + '/' + (d.max_bytes/1048576).toFixed(0) + 'MB · ' + d.count + ' 条';
+      $vc('cacheInfo').title = '语音缓存上限 ' + (d.max_bytes/1048576).toFixed(0) + ' MB，超出按最久未用删除';
+    } catch(e) {}
+  }, 1200);
+}
+
+/* ---------------- 幻灯片文本 ---------------- */
+function buildFlat(){
+  flat = [];
+  slides.forEach((s, si) => {
+    (s.nodes || []).forEach(nd => {
+      splitSentences(nd.text).forEach(t => flat.push({text:t, slide:si, group:nd.kind, nodeId:nd.id}));
+    });
+  });
+}
+async function loadSlides(keepIndex){
+  setStatus('提取中…');
+  try {
+    const d = await (await fetch('/api/slides', {cache:'no-store'})).json();
+    if (d.error) { setStatus('失败');
+      document.getElementById('content').innerHTML = '<div class="empty">提取失败：'+d.error+'</div>'; return; }
+    $vc('pptxPath').textContent = d.pptx;
+    $vc('pptxPath').title = d.pptx;
+    slides = d.slides || [];
+    buildFlat();
+    renderNav();
+    const idx = keepIndex && current >= 0 && current < slides.length ? current : 0;
+    if (slides.length) selectSlide(idx);
+    else document.getElementById('content').innerHTML = '<div class="empty">没有提取到文本</div>';
+    setStatus('共 ' + slides.length + ' 页');
+    refreshCacheSoon();
+  } catch(e) { setStatus('失败'); }
+}
+function renderNav(){
+  const nav = $vc('slideNav');
+  nav.innerHTML = '';
+  slides.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'navItem' + (i === current ? ' active' : '');
+    b.textContent = '第 ' + s.index + ' 页';
+    b.onclick = () => selectSlide(i);
+    nav.appendChild(b);
+  });
+}
+function selectSlide(i){
+  current = i;
+  if (!autoplay) curIdx = -1;   // 手动切页后没有“当前句”，连播回到页首
+  document.querySelectorAll('#slideNav .navItem').forEach((b, k) =>
+    b.classList.toggle('active', k === i));
+  if (editMode) renderEdit(slides[i]); else renderContent(slides[i]);
+}
+function sentenceRow(item, gi, cls){
+  const row = document.createElement('div');
+  row.className = 'row' + (cls ? ' ' + cls : '');
+  row.dataset.idx = gi;
+  const btn = document.createElement('button');
+  btn.className = 'play'; btn.textContent = '▶';
+  btn.onclick = () => { stopAutoplay(); playAwait(item.text, gi); };
+  const span = document.createElement('div');
+  span.className = 'txt'; span.textContent = item.text;
+  row.appendChild(btn); row.appendChild(span);
+  return row;
+}
+function renderContent(slide){
+  const c = $vc('content');
+  c.innerHTML = '';
+  const items = flat.map((it, gi) => ({ ...it, gi })).filter(it => it.slide === current);
+  const bodyItems = items.filter(it => it.group === 'body');
+  const noteItems = items.filter(it => it.group === 'notes');
+
+  const t1 = document.createElement('div'); t1.className = 'groupTitle'; t1.textContent = '正文'; c.appendChild(t1);
+  bodyItems.forEach(it => c.appendChild(sentenceRow(it, it.gi)));
+  if (bodyItems.length === 0) {
+    const e = document.createElement('div'); e.className = 'empty';
+    e.textContent = '（本页无正文）'; c.appendChild(e);
+  }
+  if (noteItems.length) {
+    const t2 = document.createElement('div'); t2.className = 'groupTitle'; t2.textContent = '备注'; c.appendChild(t2);
+    noteItems.forEach(it => c.appendChild(sentenceRow(it, it.gi, 'notes')));
+  }
+  const t3 = document.createElement('div'); t3.className = 'groupTitle'; t3.textContent = '整页操作'; c.appendChild(t3);
+  const row = document.createElement('div'); row.className = 'row';
+  const seqBtn = document.createElement('button');
+  seqBtn.textContent = '连续播放本页（正文+备注）';
+  seqBtn.onclick = () => { stopAutoplay(); playRange(items.map(it => it.gi)); };
+  row.appendChild(seqBtn); c.appendChild(row);
+}
+
+/* ---------------- 文本编辑（写回 PPT） ---------------- */
+function updateEditBtn(){
+  const b = $vc('editToggle');
+  b.textContent = editMode ? '退出编辑' : '编辑文本';
+  b.classList.toggle('primary', editMode);
+}
+function editArea(n){
+  const wrap = document.createElement('div'); wrap.className = 'editRow';
+  const ta = document.createElement('textarea');
+  ta.value = (pendingEdits[n.id] !== undefined) ? pendingEdits[n.id] : n.text;
+  ta.rows = Math.min(8, Math.max(1, Math.ceil(ta.value.length / 42)));
+  ta.oninput = () => { pendingEdits[n.id] = ta.value; };
+  wrap.appendChild(ta);
+  return wrap;
+}
+function renderEdit(slide){
+  const c = $vc('content'); c.innerHTML = '';
+  const body = (slide.nodes || []).filter(n => n.kind === 'body');
+  const notes = (slide.nodes || []).filter(n => n.kind === 'notes');
+  const t1 = document.createElement('div'); t1.className = 'groupTitle'; t1.textContent = '正文'; c.appendChild(t1);
+  body.forEach(n => c.appendChild(editArea(n)));
+  if (!body.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = '（本页无正文）'; c.appendChild(e); }
+  if (notes.length) {
+    const t2 = document.createElement('div'); t2.className = 'groupTitle'; t2.textContent = '备注'; c.appendChild(t2);
+    notes.forEach(n => c.appendChild(editArea(n)));
+  }
+  const bar = document.createElement('div'); bar.className = 'editBar';
+  const save = document.createElement('button'); save.className = 'primary'; save.textContent = '保存到 PPT';
+  save.onclick = saveEdits;
+  const cancel = document.createElement('button'); cancel.textContent = '取消';
+  cancel.onclick = () => { editMode = false; pendingEdits = {}; updateEditBtn(); renderContent(slides[current]); };
+  const hint = document.createElement('span'); hint.className = 'editHint';
+  hint.textContent = '仅替换文字；若段内原本有多种字体样式，会被统一为该段首个样式。写回前原 PPT 自动备份为 *.bak.pptx。';
+  bar.appendChild(save); bar.appendChild(cancel); bar.appendChild(hint);
+  c.appendChild(bar);
+}
+async function saveEdits(){
+  const updates = [];
+  slides.forEach(s => (s.nodes || []).forEach(n => {
+    const t = pendingEdits[n.id];
+    if (t !== undefined && t.trim() !== n.text) updates.push({ slide: s.index, id: n.id, text: t });
+  }));
+  if (!updates.length) { setStatus('没有修改'); return; }
+  setStatus('保存中…');
+  try {
+    const d = await (await fetch('/api/slides/update', {method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({updates})})).json();
+    if (!d.ok) { setStatus('保存失败'); alert('保存失败：' + (d.error || '')); return; }
+    pendingEdits = {}; editMode = false; updateEditBtn();
+    await loadSlides(true);
+    setStatus('已写回 PPT（' + d.applied + ' 处）');
+  } catch(e) { setStatus('保存失败'); }
+}
+
+/* ---------------- 播放 ---------------- */
+function ttsUrl(text){
+  return '/api/tts?text=' + encodeURIComponent(text) + '&v=' + encodeURIComponent(voiceToken);
+}
+// 预取上一句 / 下一句，让它们提前合成进缓存
+function prefetchAround(gi){
+  [gi - 1, gi + 1].forEach(k => {
+    if (k >= 0 && k < flat.length) {
+      fetch('/api/prefetch?text=' + encodeURIComponent(flat[k].text) +
+            '&v=' + encodeURIComponent(voiceToken), {cache:'no-store'}).catch(()=>{});
+    }
+  });
+  refreshCacheSoon();
+}
+function highlight(gi){
+  const prev = document.querySelector('.row.current');
+  if (prev) prev.classList.remove('current');
+  const el = document.querySelector('.row[data-idx="' + gi + '"]');
+  if (el) { el.classList.add('current'); el.scrollIntoView({block:'center', behavior:'smooth'}); }
+}
+// 播放一句并等待结束（返回 Promise），供连播顺序调用
+async function playAwait(text, gi){
+  if (gi !== undefined && gi !== null) { curIdx = gi; highlight(gi); prefetchAround(gi); }
+  $now.textContent = '▶ ' + text;
+  const btn = (gi !== undefined && gi !== null)
+    ? document.querySelector('.row[data-idx="' + gi + '"] .play') : null;
+  document.querySelectorAll('.play.playing').forEach(b => b.classList.remove('playing'));
+  if (btn) { btn.classList.add('loading'); btn.classList.add('playing'); }
+  setStatus('合成中…');
+  return new Promise(res => {
+    const cleanup = () => {
+      audio.removeEventListener('ended', cleanup);
+      audio.removeEventListener('error', cleanup);
+      if (btn) btn.classList.remove('loading');
+      res();
+    };
+    audio.addEventListener('ended', cleanup);
+    audio.addEventListener('error', cleanup);
+    audio.src = ttsUrl(text);
+    audio.play().then(() => setStatus('播放中'))
+      .catch(() => { setStatus('播放失败'); cleanup(); });
+  });
+}
+async function playRange(idxs){
+  for (const gi of idxs) {
+    const it = flat[gi];
+    if (it.slide !== current) selectSlide(it.slide);
+    await playAwait(it.text, gi);
+  }
+  setStatus('');
+}
+
+/* ---------------- 自动连播（跨页，从当前页起） ---------------- */
+function pageStartIdx(){
+  for (let i = 0; i < flat.length; i++) if (flat[i].slide === current) return i;
+  return 0;
+}
+function updateAutoplayBtn(){
+  const b = $vc('autoPlay');
+  b.textContent = autoplay ? '■ 停止连播' : '▶ 自动连播';
+  b.classList.toggle('primary', autoplay);
+}
+function stopAutoplay(){ if (autoplay) { autoplay = false; updateAutoplayBtn(); } }
+async function startAutoplay(){
+  autoplay = true; updateAutoplayBtn();
+  const start = curIdx >= 0 ? curIdx : pageStartIdx();   // 从当前播的这条开始，没播过则从本页第一条
+  for (let i = start; i < flat.length && autoplay; i++) {
+    const it = flat[i];
+    if (it.slide !== current) selectSlide(it.slide);  // 自动翻页
+    await playAwait(it.text, i);
+  }
+  autoplay = false; updateAutoplayBtn(); setStatus('');
+}
+
+/* ---------------- 事件绑定 ---------------- */
+$vc('reloadBtn').onclick = () => loadSlides(true);
+$vc('editToggle').onclick = () => {
+  editMode = !editMode;
+  updateEditBtn();
+  if (editMode) { stopAutoplay(); renderEdit(slides[current]); }
+  else { pendingEdits = {}; renderContent(slides[current]); }
+};
+$vc('autoPlay').onclick = () => { autoplay ? stopAutoplay() : startAutoplay(); };
+$vc('voiceToggle').onclick = () => $vc('voicePanel').classList.toggle('hidden');
+$vc('vpClose').onclick = () => $vc('voicePanel').classList.add('hidden');
+$vc('saveVoice').onclick = saveVoice;
+$vc('resetVoice').onclick = () => { applyVoice(VOICE_DEFAULT); saveVoice(); };
+document.querySelectorAll('[data-preview]').forEach(b =>
+  b.onclick = () => previewVoice(b.dataset.preview));
+['seedA','seedB','mix','temperature','top_P','top_K'].forEach(id =>
+  $vc(id).addEventListener('input', updateVoiceLabels));
+
+loadVoice();
+loadSlides(false);
+</script>
+</body>
+</html>

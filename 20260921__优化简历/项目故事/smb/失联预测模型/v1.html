@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v1</title>
+<style>
+  :root {
+    --fg: #24292f; --muted: #57606a; --border: #d0d7de;
+    --bg: #ffffff; --code-bg: #f6f8fa; --link: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: #f6f8fa; color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+      Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  article {
+    max-width: 880px; margin: 0 auto; background: var(--bg);
+    padding: 40px 48px; border: 1px solid var(--border); border-radius: 8px;
+  }
+  h1, h2, h3, h4, h5, h6 { line-height: 1.3; margin: 1.4em 0 .6em; font-weight: 600; }
+  h1 { font-size: 1.9em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.25em; }
+  h4 { font-size: 1.05em; }
+  h1:first-child { margin-top: 0; }
+  p { margin: .6em 0; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { padding-left: 1.8em; margin: .6em 0; }
+  li { margin: .25em 0; }
+  li > ul, li > ol { margin: .25em 0; }
+  blockquote {
+    margin: .8em 0; padding: .2em 1em; color: var(--muted);
+    border-left: 4px solid var(--border); background: #fbfcfd;
+  }
+  code {
+    background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: .9em;
+  }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 6px;
+    overflow: auto; border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; font-size: .88em; }
+  table { border-collapse: collapse; margin: .9em 0; width: 100%; display: block; overflow: auto; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--code-bg); font-weight: 600; }
+  tr:nth-child(2n) td { background: #fafbfc; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
+  img { max-width: 100%; }
+  del, s { color: #8c959f; }
+</style>
+</head>
+<body>
+<article>
+<ul>
+<li>拿到一些催记样本，打标签。
+<ul>
+<li>模型表现（失联AUC）：无</li>
+</ul>
+</li>
+<li>用普通风险特征建模。
+<ul>
+<li>模型表现（失联AUC）：约 0.57</li>
+</ul>
+</li>
+<li>加入高风险分未逾期样本作为负样本。
+<ul>
+<li>模型表现（失联AUC）：不到 0.59</li>
+</ul>
+</li>
+<li>按照风控口径复刻催记特征：
+<ul>
+<li>催收次数</li>
+<li>接通次数</li>
+<li>接通频率</li>
+<li>…</li>
+<li>模型表现（失联AUC）：约 0.62</li>
+</ul>
+</li>
+<li>按照风控口径复刻一些反欺诈特征：
+<ul>
+<li>设备、地理信息特征</li>
+<li>图特征：
+<ul>
+<li>常规图特征（中心性、节点度、距离黑名单跳数等）</li>
+<li>embedding 特征</li>
+</ul>
+</li>
+<li>模型表现（失联AUC）：约 0.63</li>
+</ul>
+</li>
+<li>催收语音特征 / 子分：
+<ul>
+<li>常规特征：按帧计算，统计最值/均值/方差作为整条语音的特征
+<ul>
+<li>MFCC 及其一二阶导数，20 维。MFCC 全称是梅尔倒谱系数，不同的维度可以衡量不同微观程度的语音特性，维度越高越微观、越细节。</li>
+<li>过零率：描述声音是尖锐还是闷钝。</li>
+<li>RMS 能量：描述响度。</li>
+<li>色度：描述了音色。</li>
+</ul>
+</li>
+<li>子分：基于 Mel 频谱，按照不同的步长和滑动窗口提取特征，组合成图像分类的多通道形式。之后用 CNN 拟合失联标签。尝试过按频率分组做正则化以保持高低频差异性，以及复杂的 ViT 算法以及预训练模型，均出现过拟合。</li>
+<li>模型表现（失联AUC）：约 0.645</li>
+</ul>
+</li>
+</ul>
+
+</article>
+</body>
+</html>

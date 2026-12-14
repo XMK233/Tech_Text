@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v1</title>
+<style>
+  :root {
+    --fg: #24292f; --muted: #57606a; --border: #d0d7de;
+    --bg: #ffffff; --code-bg: #f6f8fa; --link: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: #f6f8fa; color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+      Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  article {
+    max-width: 880px; margin: 0 auto; background: var(--bg);
+    padding: 40px 48px; border: 1px solid var(--border); border-radius: 8px;
+  }
+  h1, h2, h3, h4, h5, h6 { line-height: 1.3; margin: 1.4em 0 .6em; font-weight: 600; }
+  h1 { font-size: 1.9em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.25em; }
+  h4 { font-size: 1.05em; }
+  h1:first-child { margin-top: 0; }
+  p { margin: .6em 0; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { padding-left: 1.8em; margin: .6em 0; }
+  li { margin: .25em 0; }
+  li > ul, li > ol { margin: .25em 0; }
+  blockquote {
+    margin: .8em 0; padding: .2em 1em; color: var(--muted);
+    border-left: 4px solid var(--border); background: #fbfcfd;
+  }
+  code {
+    background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: .9em;
+  }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 6px;
+    overflow: auto; border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; font-size: .88em; }
+  table { border-collapse: collapse; margin: .9em 0; width: 100%; display: block; overflow: auto; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--code-bg); font-weight: 600; }
+  tr:nth-child(2n) td { background: #fafbfc; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
+  img { max-width: 100%; }
+  del, s { color: #8c959f; }
+</style>
+</head>
+<body>
+<article>
+<h2>捞回/尾部客群子模型：</h2>
+<p>老客被拒样本，i.e. 本笔订单被拒绝放款的订单。202205及之前为训练，202206到202208是oot。</p>
+<p>特征池：风险常用特征，比如说多头特征、人行征信、老客还款行为特征，首贷完件特征、三方特征，等。</p>
+<p>标签：因为是本笔被拒绝的样本，那就没有本笔的风险标签，我这边就设计了一种方法，拿此人其他放款的订单的情况来打标签。具体做法是，搜集此人在观察时间点之前放款的订单，然后以30天为一期，重新划分账期，然后短逾标签就是3期逾期15天，长逾标签就是6期逾期15天这样。</p>
+<p>先用主模型的特征池来做。初步做出来之后，和当时的主模型比，有0.03～0.08的AUC提升。和主模型相关性不大。可能是因为训练样本不同吧。</p>
+<p>尝试</p>
+<ul>
+<li>增加新接入的三方特征，</li>
+<li>做样本时间截断（202110之前老样本去除与否）</li>
+<li>长短标签建模。</li>
+</ul>
+<h2>最后对比发现：</h2>
+<ul>
+<li>加入新三方特征的话模型表现从短逾表现到长逾表现会下降很多，也就是短期内预测这个人的风险会准，但是想预测长期就不准了。</li>
+<li>截断的话，模型综合表现会更好。</li>
+<li>“无新三方+截断”的模型里面，结合短y到长y的衰减，以及逐月衰减情况，还有模型表现，综合来看，采用短y训练的模型进行后续迭代。</li>
+</ul>
+<h2>尝试：</h2>
+<ul>
+<li>增加（通过/放款）样本。通过的意思是一次风控通过但是二次风控没过，放款就是二次也过了的。【这里其实可以简化一点，就只说放款的，应该也差不多】。我们加入评级比较差的比如说D、E、F、H的，到训练样本中，发现长y抗衰和时间抗衰都有所提升，大概有个0.5多到1个多百分点。但是这么一来和主模型相关性会有所提高，但还不至于突破0.7大限。</li>
+</ul>
+<p>最后发现，无新三方特征+截断样本+增加通过DEFH样本，能够达到综合最好的结果。最终模型在拒量人群AUC相对主模型提升约9个点，与当时主评级模型交叉后实现捞回头部坏账率整体低于通过人群D评级、通过人群E评级前2bin风险降低。支撑被拒人群增量放款、部分尾部提额等业务策略同时落地。</p>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>修闽珂</title>
+<style>
+  :root {
+    --fg: #24292f; --muted: #57606a; --border: #d0d7de;
+    --bg: #ffffff; --code-bg: #f6f8fa; --link: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: #f6f8fa; color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+      Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  article {
+    max-width: 880px; margin: 0 auto; background: var(--bg);
+    padding: 40px 48px; border: 1px solid var(--border); border-radius: 8px;
+  }
+  h1, h2, h3, h4, h5, h6 { line-height: 1.3; margin: 1.4em 0 .6em; font-weight: 600; }
+  h1 { font-size: 1.9em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.25em; }
+  h4 { font-size: 1.05em; }
+  h1:first-child { margin-top: 0; }
+  p { margin: .6em 0; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { padding-left: 1.8em; margin: .6em 0; }
+  li { margin: .25em 0; }
+  li > ul, li > ol { margin: .25em 0; }
+  blockquote {
+    margin: .8em 0; padding: .2em 1em; color: var(--muted);
+    border-left: 4px solid var(--border); background: #fbfcfd;
+  }
+  code {
+    background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: .9em;
+  }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 6px;
+    overflow: auto; border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; font-size: .88em; }
+  table { border-collapse: collapse; margin: .9em 0; width: 100%; display: block; overflow: auto; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--code-bg); font-weight: 600; }
+  tr:nth-child(2n) td { background: #fafbfc; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
+  img { max-width: 100%; }
+  del, s { color: #8c959f; }
+</style>
+</head>
+<body>
+<article>
+<h1>修闽珂</h1>
+<p>15701002349 | xmk233@163.com | 上海</p>
+<p>progroveriman</p>
+<p>1996-09</p>
+<p>上海 | 算法工程师</p>
+<hr>
+<h2>教育经历</h2>
+<h3>北京航空航天大学 985 211 双一流</h3>
+<p><strong>2014年09月 - 2018年06月</strong></p>
+<p>计算机科学与技术 本科 计算机学院 全日制 北京</p>
+<p>福建省高考575名。毕设方向：GitHub背景的软件工程问题。所获荣誉：学习优秀奖学金、校三好学生、优秀学生干部、社会工作奖学金等。</p>
+<h3>约克大学(加拿大)</h3>
+<p><strong>2018年09月 - 2020年11月</strong></p>
+<p>计算机工程 硕士 电子工程与计算机科学学院 全日制 多伦多</p>
+<p>DIY申请，全奖。研究方向为ML模型分发平台的软件工程问题。发表论文 An Exploratory Study on Machine Learning Model Stores。</p>
+<hr>
+<h2>工作经历</h2>
+<h3>信飞誉远（上海）数字科技有限公司</h3>
+<p><strong>2025年11月 - 2026年08月</strong></p>
+<p>风控模型（海外） 决策科学中心 上海</p>
+<ul>
+<li>
+<p><strong>新老客风险模型迭代</strong>：综合运用征信（FDC、CBI）、三方及自有特征（自填、行为、Applist等），构建用于新客下沉客群短逾风险预测、老客常规客群长逾风险预测等场景的模型。在此过程中，通过增量学习、调整样本权重等方法提升模型表现及增益的稳定性，并开发新特征以解决调额导致下沉客群模型分分布偏移的问题。此类模型后续被用以制定授信、动支、调额等策略。</p>
+</li>
+<li>
+<p><strong>App序列Transformer子模型开发</strong>：将每个 app 名称视为独立 token，按覆盖率 95% 确定词表与序列长度；安装记录按距今从远到近排序后，用Transformer Encoder建模新客逾期。在此基础上尝试了安装时间门控加权、安装/更新双序列、多逾期标签联合训练，以及用在东南亚诸语上表现良好的multilingual-e5-large-instruct为app名称提供语义初始向量缓解低频和新 app 的冷启动。该子分接入融合后，在约占全量 50% 的下沉客群上，风险 AUC/KS 分别稳定提升约 0.3%/0.5%，是常规applist统计特征之外的有效补充。</p>
+</li>
+<li>
+<p><strong>信贷完件人脸风险识别</strong>：与AI团队合作，抽样约 50 万张新客完件人脸。首先，微调预训练 ViT-Small ，AMP + batch 128，BCE pos_weight 处理类别不平衡，按 valid AUC 早停，预测标签为首期还款是否逾期7天（fpd7），输出人脸逾期子分。而后，用CLIP模型对图文向量做对齐，用&quot;有 vs 无&quot;文本对打出图像中是否有眼镜、帽子、耳环等的连续分，通过分数高低对用户进行分组后，观察到戴帽、烫发风险较高，佩戴首饰风险较低。</p>
+</li>
+<li>
+<p><strong>新客电销促借款发起（动支）因果推断模型</strong>：按照电销与否构建对照样本集并用t-leaner建模，在该模型打top30%高分的区间做AB测试，电销实验组借款发起率可提高5～7个百分点。</p>
+</li>
+<li>
+<p><strong>下沉用户收益预测模型</strong>：以用户能否带来足够利润并多次借贷作为核心标签。相较于传统风险模型，该模型低分段可多划出10%负收益人群，有助于降低本金损失。</p>
+</li>
+<li>
+<p><strong>组内建模方法和工具的总结共享</strong>：整理建模数据快速下载、类型转换、特征衍生、IV及PSI的抽样计算、基于多复杂度/标签特征建模筛选等工具，被用到组内特征筛选Agent的工具箱中。</p>
+</li>
+</ul>
+<h3>江苏苏商银行股份有限公司</h3>
+<p><strong>2024年10月 - 2025年10月</strong></p>
+<p>风险经理 消费金融部 上海</p>
+<ul>
+<li>
+<p><strong>贷前渠道中长期风险预测模型</strong>：使用人行、三方分等特征以及长逾期标签训练LGBM模型，解决了表现波动及未使用特征过多的问题。模型在OOT数据集上达到 AUC 0.65，KS 0.25，lift 2.0，显著提升了风险识别能力。</p>
+</li>
+<li>
+<p><strong>贷中失联预测模型</strong>：以催收是否有效接通（接通≥10s）为标签，预测长逾期用户是否失联。仅用人行、还款、三方等风险特征时AUC约0.57；扩充高风险样本仅到0.59，判断瓶颈在特征而非单纯样本量。协同反欺诈、贷后复用特征逻辑，按风险口径自研变量：同事补齐设备/地理；本人基于联系人构图，做节点度、介数中心性、到黑名单BFS跳数及图embedding特征，AUC可达0.60。引入催记行为特征（次数、接通次数、接通频率等）至约0.63。本人从催收语音提取近 400 维声学统计量（MFCC 及 Δ/ΔΔ、过零率、RMS、Chroma等）；并用多窗长、多步长 Log-Mel 作为多通道输入，对各通道开展频率分组标准化，用CNN拟合子分（预训练模型及ViT易过拟合）；引入声学特征和子分后AUC约0.645，经策略与审核评估后上线。助力了催收压力的缓解。</p>
+</li>
+<li>
+<p><strong>人行时序特征子分</strong>：按征信报告中的日期切周/月时间窗，在各窗口内按机构类型、查询原因等统计查询次数、循环/非循环账户数、额度等，整理成「时间窗 × 统计量」序列，按序列分类预测逾期。经过一系列探索（按类型取舍特征维度、周/月时间窗分多头注意力机制、周/月时间窗分两路后concat、调整序列维度排列、尝试Transformer、TextCNN和LSTM等）后确定最优建模方案为周/月时间窗分双路训练BiLSTM后concat，最终模型分AUC 0.67。与约200维传统特征的 LGBM（AUC 0.714）用LR 融合后，整体升至0.719。用打乱embedding 维度看AUC下降分析重要性，核心信号为周度新开户、周度审批类查询。在贷中策略评级上能拉出风险梯度。做成日更离线任务：特征回填 + 推理，服务贷中业务场景。</p>
+</li>
+<li>
+<p><strong>渠道营销筛客模型</strong>：用以识别沉默用户中过件率和评级较低的客群，有助于更精准地营销触达。支持在受限的硬件资源下定时为总计1000W量级的历史数据分片跑分，保障模型稳定运行。</p>
+</li>
+</ul>
+<h3>北京瓴岳信息技术有限公司（洋钱罐）</h3>
+<p><strong>2022年02月 - 2024年09月</strong></p>
+<p>风控算法工程师 风险管理部 上海</p>
+<ul>
+<li>
+<p><strong>复贷捞回模型</strong>：针对被拒人群无标签问题，设计&quot;剩余未还按30天重切账单周期&quot;的长期/短期双Label，通过&quot;基线→样本截断、特征选择探索→引入通过、放款尾部样本→多种人群方案对比&quot;等探索，排除表现随时间衰减问题，补齐风险画像，最终模型在拒量人群AUC相对主模型提升约9个点，与当时主评级模型交叉后实现捞回头部坏账率整体低于通过人群D评级、通过人群E评级前2bin风险降低。支撑被拒人群增量放款、部分尾部提额等业务策略同时落地。</p>
+</li>
+<li>
+<p><strong>结清召回模型</strong>：针对用户结清后回流预测需求，设计每半月采样的观察窗口机制，创新样本去重方案解决训练集/测试集数据泄漏问题，发现并解决模型随时间周期不稳定的问题。构建的XGBoost模型实现分人群AUC 0.65-0.75。后续模型迭代后各人群AUC提升5%。</p>
+</li>
+<li>
+<p><strong>风险特征子模型</strong>：针对特征类型（复贷行为、埋点、app等）分别开发迭代风险模型。</p>
+</li>
+<li>
+<p><strong>小微企业信息在互联网金融风控业务中应用的探索</strong>：</p>
+<ul>
+<li>常规特征开发：牵头数据库对接，制定了开创性的数据更新和特征回溯方案。针对公司基本信息、变更信息、年报信息等设计实现了多维度的企业及人级别新特征，并迭代LGBM子模型，预测用户逾期风险的AUC达0.58，较之旧版提升1个百分点。</li>
+<li>基于深度学习的探索：【1】将企业和自然人视为实体，之间的投资、质押、任职等视为关系并构建异质图，利用GraphSage和transE等算法的级联组合做尾实体预测。所获embedding特征，在下游风险任务中能带来0.5%的AUC增益。【2】使用经Deepspeed ZeRO-2多卡分布式加速的LoRA微调Qwen模型，对企业变更前后的自然语言描述信息进行编码，协助预测逾期风险。</li>
+</ul>
+</li>
+<li>
+<p><strong>三方数据测试</strong>：与三方沟通数据细节，根据数据和样本的特性灵活地设计并实施测试方案，评估增益和收益情况，最终结合线上测试结果给出测评意见。</p>
+</li>
+</ul>
+<h3>华控清交信息科技（北京）有限公司</h3>
+<p><strong>2021年05月 - 2022年01月</strong></p>
+<p>算法工程师 金融事业部 北京</p>
+<ul>
+<li>金融及政企单位的POC测试</li>
+<li>清交联邦学习算法库的维护与开发。</li>
+</ul>
+<hr>
+<h2>项目经历</h2>
+<h3>深度学习算法探索</h3>
+<ul>
+<li>
+<p><strong>印尼人脸扩散模型</strong>：面向信飞印尼反欺诈场景，尝试将性别、年龄写成结构化条件，用条件扩散从噪声合成证件风格人脸；骨干为自定义UViT，消融后去掉 MoE，改为单套 ViT + 条件 Token。使用Qwen2.5-VL-3B-Instruct模型 LoRA编码条件；DDPM 训练 + DDIM 采样；SNR 加权 v-prediction；支持断点续训。</p>
+</li>
+<li>
+<p><strong>ChatTTS生成音频</strong>：通过epub2txt库解析电子书后，实现 1）数字-汉字映射解决TTS数字朗读问题；2）标点符号转break控制停顿节奏；3）空白截断算法（基于标准差检测）消除语音尾部静音。4）通过固定音色参数保障输出一致性，解决TTS中常见的音色漂移问题。</p>
+</li>
+</ul>
+<hr>
+<h2>其他</h2>
+<p><strong>技能</strong>： Python编程； 熟悉XGB、LGBM、评分卡、Transformer模型的开发； 对图神经网络和知识图谱、NLP文本分类和大语言模型微调、图像分类和生成、推荐系统等业务领域有实践经验； Hive，PySpark，Excel和tableau报表。</p>
+<p><strong>语言</strong>： 英语（六级556，托福101，G类雅思7.5）</p>
+
+</article>
+</body>
+</html>

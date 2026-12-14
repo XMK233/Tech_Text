@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三方数据测试</title>
+<style>
+  :root {
+    --fg: #24292f; --muted: #57606a; --border: #d0d7de;
+    --bg: #ffffff; --code-bg: #f6f8fa; --link: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: #f6f8fa; color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+      Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  article {
+    max-width: 880px; margin: 0 auto; background: var(--bg);
+    padding: 40px 48px; border: 1px solid var(--border); border-radius: 8px;
+  }
+  h1, h2, h3, h4, h5, h6 { line-height: 1.3; margin: 1.4em 0 .6em; font-weight: 600; }
+  h1 { font-size: 1.9em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.25em; }
+  h4 { font-size: 1.05em; }
+  h1:first-child { margin-top: 0; }
+  p { margin: .6em 0; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { padding-left: 1.8em; margin: .6em 0; }
+  li { margin: .25em 0; }
+  li > ul, li > ol { margin: .25em 0; }
+  blockquote {
+    margin: .8em 0; padding: .2em 1em; color: var(--muted);
+    border-left: 4px solid var(--border); background: #fbfcfd;
+  }
+  code {
+    background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: .9em;
+  }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 6px;
+    overflow: auto; border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; font-size: .88em; }
+  table { border-collapse: collapse; margin: .9em 0; width: 100%; display: block; overflow: auto; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--code-bg); font-weight: 600; }
+  tr:nth-child(2n) td { background: #fafbfc; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
+  img { max-width: 100%; }
+  del, s { color: #8c959f; }
+</style>
+</head>
+<body>
+<article>
+<h1>三方数据测试</h1>
+<ul>
+<li><strong>背景</strong>：需要从大量三方数据产品中筛选出能给主模型带来增量的数据源。</li>
+<li><strong>做了什么</strong>：累计测试 <strong>80+</strong> 三方数据产品，覆盖信用评分、设备地理、交易行为等维度；针对不同数据形态（特征类聚合为子分、评分类直接使用）与主模型做 LR 融合，评估增量效果。</li>
+<li><strong>难点</strong>：线上免费测试样本量有限（约 10W，部分样本缺标签，有效样本不足 10W），单次测试结论容易失真。</li>
+<li><strong>怎么解决</strong>：采用 <strong>5 折交叉验证（5-CV）</strong> 取多折平均增益，降低小样本波动；样本按时间、手机系统（Android/iOS）分层抽样保证代表性；以 <strong>AUC 增益 ≥ 0.005 且 ROI ≥ 5</strong> 作为双门槛筛选。</li>
+<li><strong>最终成果</strong>：筛选出符合门槛的三方数据产品约 <strong>10 个</strong>，有效助力主模型能力提升。p</li>
+</ul>
+<p>累计测试80+三方数据产品，维度覆盖信用评分、设备地理、交易行为等维度；针对不同数据形态（特征类聚合为子分、评分类直接使用）与主模型做 LR 融合，评估增量效果。</p>
+<h1>模型和特征监控体系的改进</h1>
+<ul>
+<li><strong>背景</strong>：原监控体系用 Python 单机开发，覆盖约 20 个模型、5 年数据，计算 IV/PSI/值分布/AUC/KS 等指标，单次要跑一晚上。</li>
+<li><strong>做了什么</strong>：接手任务，需把现有及未来新上模型的 <strong>Top 20 重要特征</strong> 全部纳入监控。</li>
+<li><strong>难点</strong>：待监控特征数成倍增长，原 Python 单机方案在计算时长和扩展性上存在瓶颈。</li>
+<li><strong>怎么解决</strong>：自学 <strong>PySpark</strong> 用分布式计算重写监控体系，按客群/时间/模型分层并行化；IV 计算采用负样本采样 + 正样本全量的方式，在保证统计显著性的同时节省资源。</li>
+<li><strong>最终成果</strong>：计算效率提升 <strong>5~8 倍</strong>，单次全量计算从约 8 小时缩短至 <strong>1~2 小时</strong>，可稳定支撑现有及未来新增模型的 Top 特征监控。</li>
+</ul>
+<h1>小微企业特征的开发</h1>
+
+</article>
+</body>
+</html>

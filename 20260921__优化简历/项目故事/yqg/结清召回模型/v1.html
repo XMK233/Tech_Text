@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>结清召回模型：</title>
+<style>
+  :root {
+    --fg: #24292f; --muted: #57606a; --border: #d0d7de;
+    --bg: #ffffff; --code-bg: #f6f8fa; --link: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: #f6f8fa; color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+      Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  article {
+    max-width: 880px; margin: 0 auto; background: var(--bg);
+    padding: 40px 48px; border: 1px solid var(--border); border-radius: 8px;
+  }
+  h1, h2, h3, h4, h5, h6 { line-height: 1.3; margin: 1.4em 0 .6em; font-weight: 600; }
+  h1 { font-size: 1.9em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.25em; }
+  h4 { font-size: 1.05em; }
+  h1:first-child { margin-top: 0; }
+  p { margin: .6em 0; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { padding-left: 1.8em; margin: .6em 0; }
+  li { margin: .25em 0; }
+  li > ul, li > ol { margin: .25em 0; }
+  blockquote {
+    margin: .8em 0; padding: .2em 1em; color: var(--muted);
+    border-left: 4px solid var(--border); background: #fbfcfd;
+  }
+  code {
+    background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: .9em;
+  }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 6px;
+    overflow: auto; border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; font-size: .88em; }
+  table { border-collapse: collapse; margin: .9em 0; width: 100%; display: block; overflow: auto; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--code-bg); font-weight: 600; }
+  tr:nth-child(2n) td { background: #fafbfc; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
+  img { max-width: 100%; }
+  del, s { color: #8c959f; }
+</style>
+</head>
+<body>
+<article>
+<h1>结清召回模型：</h1>
+<ul>
+<li>项目背景：预测结清后一段时间内，用户是否会回来下单。</li>
+<li>样本介绍：
+<ul>
+<li>样本范围：从20220401开始，每半个月作为一个观察时点获取在此之前结清的样本，然后所有观察点的样本混合在一起使用。</li>
+<li>样本去重：【难点：因为很多用户在前一个观察点和后一个观察点的特征，并未有什么不同，label也一样，如果不去重的话可能会被分进train和test中，导致表现虚高，到了OOT上就不灵了】如果有很多label为0的就去重。当时设计了较多的去重方案，都对比了一下，挑了一个综合来说比较好的模型。</li>
+<li>简要分析：确定要以观察时点之后多少天回来下单为label。观察了35d，60d，90d这样的下单率，结合业务和下单率确定了探索到90d为止。</li>
+</ul>
+</li>
+<li>特征介绍：
+<ul>
+<li>首贷完件特征，行为特征。后续版本迭代的时候还加入了一些埋点特征。【难点：在比如说0801观察的样本和0815观察的样本评分差异较大，深究了一下大概率是因为模型重度采用了“x月上/下旬”特征而且这些特征逐旬变化较大。最后剔除了这些特征】</li>
+<li>最后建模之后，行为特征，比如xxx行为距今天数，比较重要。</li>
+</ul>
+</li>
+<li>算法介绍：
+<ul>
+<li>XGB单模型，35d内下单，样本筛选方案为：某人labal全为0的样本只保留最新一条且后续完全没有下单行为的，为1的样本保留。</li>
+</ul>
+</li>
+<li>效果评估：
+<ul>
+<li>按照结清距今时间长度的不同划分样本来观察表现。如果不分人群有0.85的AUC，分人群则有约0.65～0.75.</li>
+<li>迭代了版本之后，比如训练样本往后拉、采用埋点特征后，各人群AUC表现提升约0.05.</li>
+</ul>
+</li>
+</ul>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# 复用已有 torch 2.9.1+cu128（勿让 pip 升级到 2.15/CUDA13）
+# 安装时务必钉住 torch / torchaudio 版本，并清掉失效代理：
+#   env -u ALL_PROXY -u all_proxy -u HTTP_PROXY -u http_proxy -u HTTPS_PROXY -u https_proxy \
+#     pip install -r requirements.txt
+
+ChatTTS==0.2.5
+torch==2.9.1
+torchaudio==2.9.1
+python-pptx
+flask
+numpy
+scipy

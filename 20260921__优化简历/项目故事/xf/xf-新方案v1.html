@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型</title>
+<style>
+  :root {
+    --fg: #24292f; --muted: #57606a; --border: #d0d7de;
+    --bg: #ffffff; --code-bg: #f6f8fa; --link: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: #f6f8fa; color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+      Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  article {
+    max-width: 880px; margin: 0 auto; background: var(--bg);
+    padding: 40px 48px; border: 1px solid var(--border); border-radius: 8px;
+  }
+  h1, h2, h3, h4, h5, h6 { line-height: 1.3; margin: 1.4em 0 .6em; font-weight: 600; }
+  h1 { font-size: 1.9em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.25em; }
+  h4 { font-size: 1.05em; }
+  h1:first-child { margin-top: 0; }
+  p { margin: .6em 0; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { padding-left: 1.8em; margin: .6em 0; }
+  li { margin: .25em 0; }
+  li > ul, li > ol { margin: .25em 0; }
+  blockquote {
+    margin: .8em 0; padding: .2em 1em; color: var(--muted);
+    border-left: 4px solid var(--border); background: #fbfcfd;
+  }
+  code {
+    background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: .9em;
+  }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 6px;
+    overflow: auto; border: 1px solid var(--border);
+  }
+  pre code { background: none; padding: 0; font-size: .88em; }
+  table { border-collapse: collapse; margin: .9em 0; width: 100%; display: block; overflow: auto; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  th { background: var(--code-bg); font-weight: 600; }
+  tr:nth-child(2n) td { background: #fafbfc; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
+  img { max-width: 100%; }
+  del, s { color: #8c959f; }
+</style>
+</head>
+<body>
+<article>
+<h1>模型</h1>
+<h2>风险业务模型</h2>
+<p>原本的主模型只有一个最核心的中期表现d37模型。后来迭代的时候遇到瓶颈，如果看vintage的增益情况，在长逾期上增益比较好看（有3个点的ks），短逾期上比较一般，策略那边不是很愿意接受。首先考虑了一波常规的增益方式，比如说增加相似样本、增加特征、增加三方数据、换训练标签、调整算法超参等，没有办法很好地兼顾长短逾。后来尝试将表现较好的、不同训练标签的模型用简单lr组合起来，效果总的来说将将达成目标，最后是被策略所接受了。【TODO 具体是哪几个模型在做融合，最终相比于老版本模型提升了多少，都量化一下，总结到这里。】</p>
+<p>后来模型上线后分析数据，发现人群按照等级进行划分之后，进一步按照收入水平做分割，就能发现额度较高的人群，随着时间的推移【TODO 这里要仔细定义一下】风险涨得较快，所以跟策略商量了一下，专门在这个领域做一个子模型， 从而可以为这群人做细化的策略安排，比如寻找风险较高的人群予以降额或者拒绝。【TODO 具体的做法，去寻找一下，看一下模型是怎么迭代的，怎么避免表现提升较少的问题的】</p>
+<p>还有一次是，策略有一定的扩大放款量的需求，就盯上了下沉客群这个范畴。我这边做了若干个模型，比如说下沉客群风险模型，只给拿低额度、短期限产品的用户做模型，除了KS之类的指标要达标，还需要有找好能力，从而能够找出较好的人群。【TODO 可能需要细化一下这里的部分，讲一下我做的模型到底在什么层面起到了作用】。还有一次，尝试做了一个基于ltv分析的模型，利用ltv、回头客与否，去打标签，最终的预测目标是判断用户的总利润情况。【TODO 需要细化一下】。</p>
+<p>最终的业绩，就说迭代了新版本的策略之后，金额逾期风险下降了xxx，比上一次迭代带来的风险下降要更多。</p>
+<h2>营销背景模型</h2>
+<p>除了上述常规的模型之外，还做了一些有一定营销背景的模型实践。比如说比较普通的预测用户是否会在未来一段时间内下单【TODO 可能需要细化一下】，据策略同事说，他们结合我这几个模型去做了一些营销策略，可以更加精准地给别人放款【TODO 这里，可以找AI编一下，先基于风险划分人群，然后再用借款意愿选出更愿意放款的人，发现放款效率提升了，比如说做了ABTest，拿两部分人，这两部分人的额度都差不多一致，结果结合了我的模型做的放款策略（这里可以更细致地掰扯一下，比如说要怎么设计这个策略，是高意愿的人能够获得更多调额，还是怎么着，可以找AI设计一下），放款效率，也就是真正借出的额度，比原来的策略要高15ppct。】。以及对电销是否有效进行一个因果分析【TODO 需要细化一下】，给策略同事提供一个模型工具，协助他们找到促动人群【TODO 细化一下，可以说通过我们的一通分析，结果发现电销方案是有效的，上线之后确实有所帮助】</p>
+<h1>特征</h1>
+<h2>applist特征增补、applist子分</h2>
+<p>applist特征增补，主要的流程包括获取新的app分组。【TODO 通过xxx方法，更新了yyy分组的app列表，完后按照老的特征开发逻辑，搞了一大波特征，相比于老的组别做的特征，我的特征最高的iv有zzz，在新老客主模型上能够带来aaa的增益】</p>
+<p>applist子分：序列模型分。填补了一个空白，通过探索达到了我的目的。</p>
+<h2>cbi特征</h2>
+<p>【TODO 就照搬yuxuan的开发流程，完后就说是我们做的。这一步主要是为了证明我们有cbi特征开发经验】</p>
+<h1>基建</h1>
+<h2>建模流程的归总</h2>
+<p>【这个酌情写吧，因为感觉总结建模流程啥的，可能不是什么很亮眼的业绩，不值得一说】</p>
+
+</article>
+</body>
+</html>
