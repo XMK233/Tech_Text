@@ -21,7 +21,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 PY="${PY:-/home/xiuminke/miniconda3/bin/python}"
 [ -x "$PY" ] || PY="python"
 
-PPTX="${PPTX:-/mnt/d/forCoding_code/Tech_Text/20260921__优化简历/项目故事ppt/xmk简历-202610.pptx}"
+PPTX="${PPTX:-/mnt/d/forCoding_code/Tech_Text/20260921__优化简历/项目故事ppt/xmk故事-202610.pptx}"
 PORT="${PORT:-8866}"
 CACHE_MAX_MB="${CACHE_MAX_MB:-500}"
 

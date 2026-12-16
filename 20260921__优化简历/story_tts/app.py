@@ -25,7 +25,7 @@ import threading
 from flask import Flask, Response, jsonify, request, send_file
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_PPTX = "/mnt/d/forCoding_code/Tech_Text/20260921__优化简历/项目故事ppt/xmk简历-202610.pptx"
+DEFAULT_PPTX = "/mnt/d/forCoding_code/Tech_Text/20260921__优化简历/项目故事ppt/xmk故事-202610.pptx"
 DEFAULT_MODEL = "/mnt/d/forCoding_data/ML_Tryout/LLM/20240604_ChatTTS/trained_models/chatTTS"
 SAMPLE_RATE = 24000
 GEN_SEED = 425          # 生成阶段固定随机种子，保证同一音色在不同句子间保持一致
