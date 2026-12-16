@@ -15,6 +15,9 @@
   header .title { font-size:16px; font-weight:600; }
   header .sub { color:var(--dim); font-size:12px; max-width:40vw; overflow:hidden;
                 text-overflow:ellipsis; white-space:nowrap; }
+  header select { background:var(--panel2); color:var(--fg); border:1px solid var(--line);
+                  border-radius:8px; padding:7px 10px; font-size:13px; cursor:pointer; max-width:230px; }
+  header select:hover, header select:focus { border-color:var(--acc); outline:none; }
   header .spacer { flex:1; }
   button { background:var(--panel2); color:var(--fg); border:1px solid var(--line);
            border-radius:8px; padding:7px 14px; font-size:13px; cursor:pointer; }
@@ -68,7 +71,8 @@
       border:1px solid var(--line); border-radius:8px; padding:8px 10px;
       font-size:14px; font-family:inherit; line-height:1.6; resize:vertical; }
   .editRow textarea:focus { outline:none; border-color:var(--acc); }
-  .editBar { display:flex; align-items:center; gap:10px; margin:18px 0 8px; }
+  .editBar { display:flex; align-items:center; gap:10px; margin:0 0 12px; padding:8px 0;
+             position:sticky; top:0; z-index:2; background:var(--bg); }
   .editHint { color:var(--dim); font-size:12px; }
   hr { border:0; border-top:1px solid var(--line); margin:12px 0; }
 </style>
@@ -76,6 +80,7 @@
 <body>
 <header>
   <div class="title">PPT · 按需语音</div>
+  <select id="pptxSelect" title="切换 PPT 文件"></select>
   <div class="sub" id="pptxPath"></div>
   <div class="spacer"></div>
   <span id="cacheInfo" class="sub" style="max-width:none"></span>
@@ -206,6 +211,55 @@ function refreshCacheSoon(){
   }, 1200);
 }
 
+/* ---------------- PPT 文件切换 ---------------- */
+let curPptxName = '';
+function pptxBase(p){ return (p || '').split('/').pop(); }
+async function loadPptxList(){
+  try {
+    const d = await (await fetch('/api/pptx', {cache:'no-store'})).json();
+    const sel = $vc('pptxSelect');
+    curPptxName = pptxBase(d.current);
+    sel.innerHTML = '';
+    const files = (d.files || []).slice();
+    if (curPptxName && !files.some(f => f.name === curPptxName))
+      files.unshift({name: curPptxName});
+    files.forEach(f => {
+      const o = document.createElement('option');
+      o.value = f.name; o.textContent = f.name;
+      if (f.name === curPptxName) o.selected = true;
+      sel.appendChild(o);
+    });
+    if (!files.length) {
+      const o = document.createElement('option'); o.textContent = '（无 pptx）'; sel.appendChild(o);
+    }
+    sel.title = '切换 PPT 文件\n当前：' + (d.current || '') + '\n目录：' + (d.dir || '');
+  } catch(e) {}
+}
+async function switchPptx(){
+  const sel = $vc('pptxSelect');
+  const name = sel.value;
+  if (!name || name === curPptxName) return;
+  if (!confirmDiscard()) { await loadPptxList(); return; }
+  stopAutoplay();
+  audio.pause();
+  setStatus('切换 PPT 中…');
+  try {
+    const d = await (await fetch('/api/pptx', {method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})})).json();
+    if (!d.ok) {
+      setStatus('切换失败');
+      alert('切换失败：' + (d.error || ''));
+      await loadPptxList();
+      return;
+    }
+    pendingEdits = {}; editMode = false; updateEditBtn();
+    current = -1; curIdx = -1;
+    await loadPptxList();
+    await loadSlides(false);
+    setStatus('已切换 PPT');
+  } catch(e) { setStatus('切换失败'); await loadPptxList(); }
+}
+
 /* ---------------- 幻灯片文本 ---------------- */
 function buildFlat(){
   flat = [];
@@ -294,42 +348,58 @@ function updateEditBtn(){
   b.textContent = editMode ? '退出编辑' : '编辑文本';
   b.classList.toggle('primary', editMode);
 }
-function editArea(n){
+// 编辑内容按“页码:节点ID”记录——节点 ID 只在单页内唯一（如每页都有 b:0:0），
+// 不能只用节点 ID 做 key，否则改一处会被误写到所有页的同名节点
+function editKey(slideIndex, nodeId){ return slideIndex + ':' + nodeId; }
+function editArea(n, slideIndex){
   const wrap = document.createElement('div'); wrap.className = 'editRow';
   const ta = document.createElement('textarea');
-  ta.value = (pendingEdits[n.id] !== undefined) ? pendingEdits[n.id] : n.text;
+  const key = editKey(slideIndex, n.id);
+  ta.value = (pendingEdits[key] !== undefined) ? pendingEdits[key] : n.text;
   ta.rows = Math.min(8, Math.max(1, Math.ceil(ta.value.length / 42)));
-  ta.oninput = () => { pendingEdits[n.id] = ta.value; };
+  ta.oninput = () => { pendingEdits[key] = ta.value; };
   wrap.appendChild(ta);
   return wrap;
+}
+function collectUpdates(){
+  const updates = [];
+  slides.forEach(s => (s.nodes || []).forEach(n => {
+    const t = pendingEdits[editKey(s.index, n.id)];
+    if (t !== undefined && t.trim() !== n.text) updates.push({ slide: s.index, id: n.id, text: t });
+  }));
+  return updates;
+}
+function hasUnsaved(){ return collectUpdates().length > 0; }
+function confirmDiscard(){
+  return !hasUnsaved() || confirm('有未保存的修改，确定放弃吗？');
 }
 function renderEdit(slide){
   const c = $vc('content'); c.innerHTML = '';
   const body = (slide.nodes || []).filter(n => n.kind === 'body');
   const notes = (slide.nodes || []).filter(n => n.kind === 'notes');
-  const t1 = document.createElement('div'); t1.className = 'groupTitle'; t1.textContent = '正文'; c.appendChild(t1);
-  body.forEach(n => c.appendChild(editArea(n)));
-  if (!body.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = '（本页无正文）'; c.appendChild(e); }
-  if (notes.length) {
-    const t2 = document.createElement('div'); t2.className = 'groupTitle'; t2.textContent = '备注'; c.appendChild(t2);
-    notes.forEach(n => c.appendChild(editArea(n)));
-  }
+  // 保存栏置顶并吸顶，编辑长文本时始终可见
   const bar = document.createElement('div'); bar.className = 'editBar';
   const save = document.createElement('button'); save.className = 'primary'; save.textContent = '保存到 PPT';
   save.onclick = saveEdits;
   const cancel = document.createElement('button'); cancel.textContent = '取消';
-  cancel.onclick = () => { editMode = false; pendingEdits = {}; updateEditBtn(); renderContent(slides[current]); };
+  cancel.onclick = () => {
+    if (!confirmDiscard()) return;
+    editMode = false; pendingEdits = {}; updateEditBtn(); renderContent(slides[current]);
+  };
   const hint = document.createElement('span'); hint.className = 'editHint';
-  hint.textContent = '仅替换文字；若段内原本有多种字体样式，会被统一为该段首个样式。写回前原 PPT 自动备份为 *.bak.pptx。';
+  hint.textContent = '只改写发生变化的文字，未改动部分及原有字体样式保留；写回前原 PPT 自动备份为 *.bak.pptx。';
   bar.appendChild(save); bar.appendChild(cancel); bar.appendChild(hint);
   c.appendChild(bar);
+  const t1 = document.createElement('div'); t1.className = 'groupTitle'; t1.textContent = '正文'; c.appendChild(t1);
+  body.forEach(n => c.appendChild(editArea(n, slide.index)));
+  if (!body.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = '（本页无正文）'; c.appendChild(e); }
+  if (notes.length) {
+    const t2 = document.createElement('div'); t2.className = 'groupTitle'; t2.textContent = '备注'; c.appendChild(t2);
+    notes.forEach(n => c.appendChild(editArea(n, slide.index)));
+  }
 }
 async function saveEdits(){
-  const updates = [];
-  slides.forEach(s => (s.nodes || []).forEach(n => {
-    const t = pendingEdits[n.id];
-    if (t !== undefined && t.trim() !== n.text) updates.push({ slide: s.index, id: n.id, text: t });
-  }));
+  const updates = collectUpdates();
   if (!updates.length) { setStatus('没有修改'); return; }
   setStatus('保存中…');
   try {
@@ -417,13 +487,21 @@ async function startAutoplay(){
 }
 
 /* ---------------- 事件绑定 ---------------- */
-$vc('reloadBtn').onclick = () => loadSlides(true);
+$vc('pptxSelect').onchange = switchPptx;
+$vc('reloadBtn').onclick = () => {
+  if (!confirmDiscard()) return;
+  loadPptxList(); loadSlides(true);
+};
 $vc('editToggle').onclick = () => {
+  if (editMode && !confirmDiscard()) return;
   editMode = !editMode;
   updateEditBtn();
   if (editMode) { stopAutoplay(); renderEdit(slides[current]); }
   else { pendingEdits = {}; renderContent(slides[current]); }
 };
+window.addEventListener('beforeunload', e => {
+  if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; }
+});
 $vc('autoPlay').onclick = () => { autoplay ? stopAutoplay() : startAutoplay(); };
 $vc('voiceToggle').onclick = () => $vc('voicePanel').classList.toggle('hidden');
 $vc('vpClose').onclick = () => $vc('voicePanel').classList.add('hidden');
@@ -434,6 +512,7 @@ document.querySelectorAll('[data-preview]').forEach(b =>
 ['seedA','seedB','mix','temperature','top_P','top_K'].forEach(id =>
   $vc(id).addEventListener('input', updateVoiceLabels));
 
+loadPptxList();
 loadVoice();
 loadSlides(false);
 </script>

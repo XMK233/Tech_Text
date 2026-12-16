@@ -25,7 +25,7 @@ import threading
 from flask import Flask, Response, jsonify, request, send_file
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_PPTX = "/mnt/d/forCoding_code/Tech_Text/20260921__优化简历/项目故事ppt/xmk故事-202610.pptx"
+DEFAULT_PPTX = "/mnt/d/forCoding_code/Tech_Text/20260921__优化故事/项目故事ppt/xmk故事-202610.pptx"
 DEFAULT_MODEL = "/mnt/d/forCoding_data/ML_Tryout/LLM/20240604_ChatTTS/trained_models/chatTTS"
 SAMPLE_RATE = 24000
 GEN_SEED = 425          # 生成阶段固定随机种子，保证同一音色在不同句子间保持一致
@@ -149,14 +149,46 @@ def extract_slides(pptx_path):
 
 
 def _set_para_text(para, text):
-    """写入段落文字，尽量保留格式：改写首个 run，清空其余 run。"""
+    """原地改写段落文字，并尽量沿用原有字体/样式。
+
+    做法：比较新旧文本，只删除真正变化的那一段，未变化的前后缀文字原样留在各自
+    的 run 里；新增的文字写入变化起点所在的 run，从而沿用该处原有的字体格式。
+    这样多 run 段落（同一段内混排多种样式）也不会被整体重置成首个 run 的样式。
+    """
     runs = para.runs
-    if runs:
-        runs[0].text = text
-        for r in runs[1:]:
-            r.text = ""
-    else:
+    if not runs:
         para.add_run().text = text
+        return
+    old_texts = [r.text for r in runs]
+    old = "".join(old_texts)
+    if old == text:
+        return
+    n_old, n_new = len(old), len(text)
+    p = 0                                   # 最长公共前缀
+    while p < n_old and p < n_new and old[p] == text[p]:
+        p += 1
+    s = 0                                   # 最长公共后缀（不与前缀重叠）
+    while s < n_old - p and s < n_new - p and old[n_old - 1 - s] == text[n_new - 1 - s]:
+        s += 1
+    mid = text[p:n_new - s]                 # 新插入/替换的文本
+    end = n_old - s                         # 旧文本中待删除区间 [p, end)
+    owners = []                             # 旧文本每个字符所属 run 的下标
+    for ri, t in enumerate(old_texts):
+        owners.extend([ri] * len(t))
+    if p < n_old:
+        owner = owners[p]
+    elif owners:
+        owner = owners[-1]
+    else:
+        owner = 0
+    new_owners = owners[:p] + [owner] * len(mid) + owners[end:]
+    new_chars = old[:p] + mid + old[end:]
+    new_texts = [""] * len(runs)
+    for ch, ri in zip(new_chars, new_owners):
+        new_texts[ri] += ch
+    for r, t in zip(runs, new_texts):
+        if r.text != t:
+            r.text = t
 
 
 def apply_updates(pptx_path, updates):
@@ -216,6 +248,48 @@ def save_voice(cfg):
     with open(VOICE_PATH, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=2)
     return d
+
+
+# ================= PPT 文件列表 / 切换 =================
+PPTX_STATE_PATH = os.path.join(HERE, "pptx_state.json")
+
+
+def _pptx_dir():
+    return os.path.dirname(CFG["pptx"])
+
+
+def list_pptx():
+    """列出当前 ppt 所在目录下的可选 pptx（排除备份 *.bak.pptx 与临时文件）。"""
+    out = []
+    try:
+        names = os.listdir(_pptx_dir())
+    except OSError:
+        return out
+    for name in names:
+        low = name.lower()
+        if not low.endswith(".pptx") or ".bak" in low or low.startswith(("~$", ".")):
+            continue
+        p = os.path.join(_pptx_dir(), name)
+        try:
+            st = os.stat(p)
+        except OSError:
+            continue
+        out.append({"name": name, "mtime": int(st.st_mtime), "size": st.st_size})
+    out.sort(key=lambda x: x["mtime"], reverse=True)
+    return out
+
+
+def load_pptx_choice():
+    try:
+        with open(PPTX_STATE_PATH, encoding="utf-8") as f:
+            return json.load(f).get("pptx")
+    except Exception:
+        return None
+
+
+def save_pptx_choice(path):
+    with open(PPTX_STATE_PATH, "w", encoding="utf-8") as f:
+        json.dump({"pptx": path}, f, ensure_ascii=False, indent=2)
 
 
 # ================= ChatTTS 按需合成 =================
@@ -391,6 +465,28 @@ def api_slides():
     return jsonify({"pptx": CFG["pptx"], "slides": slides})
 
 
+@app.get("/api/pptx")
+def api_pptx_list():
+    """当前 pptx、所在目录以及可切换的 pptx 文件列表。"""
+    return jsonify({"current": CFG["pptx"], "dir": _pptx_dir(), "files": list_pptx()})
+
+
+@app.post("/api/pptx")
+def api_pptx_select():
+    """切换当前 pptx（限定在当前 ppt 所在目录内）。body: {"name": "xxx.pptx"}"""
+    data = request.get_json(force=True, silent=True) or {}
+    name = os.path.basename(str(data.get("name", "")).strip())
+    if not name or not name.lower().endswith(".pptx"):
+        return jsonify({"ok": False, "error": "invalid name"}), 400
+    path = os.path.join(_pptx_dir(), name)
+    if not os.path.isfile(path):
+        return jsonify({"ok": False, "error": f"not found: {name}"}), 404
+    CFG["pptx"] = os.path.abspath(path)
+    save_pptx_choice(CFG["pptx"])
+    print(f"[serve] 切换 PPT -> {CFG['pptx']}", flush=True)
+    return jsonify({"ok": True, "pptx": CFG["pptx"]})
+
+
 @app.get("/api/text")
 def api_text():
     try:
@@ -490,7 +586,8 @@ def api_voice_preview():
 
 def main():
     ap = argparse.ArgumentParser(description="PPT 正文/备注 按需 TTS 服务")
-    ap.add_argument("--pptx", default=DEFAULT_PPTX, help="要提取文本的 pptx 路径")
+    ap.add_argument("--pptx", default=None,
+                    help="要提取文本的 pptx 路径（缺省：上次页面所选，否则内置默认）")
     ap.add_argument("--model", default=DEFAULT_MODEL, help="ChatTTS 本地权重目录")
     ap.add_argument("--cache", default=os.path.join(HERE, "cache"), help="wav 缓存目录")
     ap.add_argument("--cache-max-mb", type=float, default=500,
@@ -502,7 +599,12 @@ def main():
     ap.add_argument("--port", type=int, default=8866)
     args = ap.parse_args()
 
-    CFG["pptx"] = os.path.abspath(args.pptx)
+    if args.pptx:
+        pptx = args.pptx
+    else:
+        saved = load_pptx_choice()
+        pptx = saved if saved and os.path.exists(saved) else DEFAULT_PPTX
+    CFG["pptx"] = os.path.abspath(pptx)
     CFG["engine"] = TTSEngine(args.model, args.cache, device=args.device,
                               compile=args.compile, normalize=not args.no_normalize,
                               cache_max_mb=args.cache_max_mb)

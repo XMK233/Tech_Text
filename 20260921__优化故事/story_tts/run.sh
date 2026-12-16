@@ -21,7 +21,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 PY="${PY:-/home/xiuminke/miniconda3/bin/python}"
 [ -x "$PY" ] || PY="python"
 
-PPTX="${PPTX:-/mnt/d/forCoding_code/Tech_Text/20260921__优化简历/项目故事ppt/xmk故事-202610.pptx}"
+# 未显式指定 PPTX 时由 app.py 决定：上次页面所选的 pptx，其次内置默认
+PPTX="${PPTX:-}"
 PORT="${PORT:-8866}"
 CACHE_MAX_MB="${CACHE_MAX_MB:-500}"
 
@@ -47,4 +48,9 @@ fi
 
 echo "[run] 启动服务 端口=${PORT} 缓存上限=${CACHE_MAX_MB}MB"
 echo "[run] python = $PY"
-exec "$PY" "$HERE/app.py" --pptx "$PPTX" --port "$PORT" --cache-max-mb "$CACHE_MAX_MB" "${ARGS[@]}"
+PPTX_ARG=()
+if [ -n "$PPTX" ]; then
+  PPTX_ARG=(--pptx "$PPTX")
+  echo "[run] PPTX = $PPTX"
+fi
+exec "$PY" "$HERE/app.py" --port "$PORT" --cache-max-mb "$CACHE_MAX_MB" "${PPTX_ARG[@]}" "${ARGS[@]}"
